@@ -1,3 +1,26 @@
+🤖 AI-Assisted Development
+
+You can use any AI assistant to develop, customize, improve, or maintain ZENO AI.
+
+Supported AI assistants include:
+
+- ChatGPT
+- Claude
+- Google Gemini
+- GitHub Copilot
+- Other free or paid AI coding tools
+
+Having a problem? You can share the error message, relevant code, or issue with an AI assistant and ask it to:
+
+- Identify and explain the problem.
+- Suggest or implement a fix.
+- Add new features and improvements.
+- Debug existing functionality.
+- Optimize and improve the code.
+
+You are free to use any AI tool, whether free or paid. You do not need to use a specific AI provider.
+
+Important: Always review AI-generated code, test changes, and keep backups before modifying the project.
 # ZENO — personal AI operating system (upgrade)
 
 ZENO is a personal AI operating system. This public source archive excludes local secrets, build output, and previous Git history.
