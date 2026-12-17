@@ -1,0 +1,2 @@
+import { authed, deny } from '@/lib/auth'; import { providerStatus } from '@/lib/brain'; import { connected } from '@/lib/google'; import { modeInfo } from '@/lib/orchestrator'; import { hasFfmpeg } from '@/lib/media'; import { mediaStatus } from '@/lib/media2';
+export async function GET(req: Request) { return authed(req) ? Response.json({ ...providerStatus(), youtubeConnected: await connected(), ffmpeg: await hasFfmpeg(), media: mediaStatus(), mode: process.env.ZENO_MODE || 'balance', modeInfo: modeInfo((process.env.ZENO_MODE as any) || 'balance') }) : deny(); }

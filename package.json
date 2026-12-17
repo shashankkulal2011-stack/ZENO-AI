@@ -1,0 +1,27 @@
+{
+  "name": "zeno",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "app": "next build && electron .",
+    "app:fast": "electron .",
+    "test": "node --test tests/voice.test.js"
+  },
+  "dependencies": {
+    "kokoro-js": "1.2.1",
+    "next": "14.2.35",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.16.11",
+    "@types/react": "18.3.11",
+    "electron": "33.2.0",
+    "playwright": "1.49.1",
+    "typescript": "5.6.3"
+  },
+  "main": "electron/main.js"
+}
