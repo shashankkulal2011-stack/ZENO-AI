@@ -1,6 +1,7 @@
 // Multi-source media manager: Pixabay, Unsplash, Wikimedia Commons, Openverse (+ optional Pexels). API-only access, license filtering, credits, no duplicates.
-import { promises as fs } from 'fs'; import path from 'path'; import crypto from 'crypto'; import { safeFetchBuffer } from './netsafe';
-const DATA = path.join(process.cwd(), '.data'), env = (k: string) => process.env[k] || '', enc = encodeURIComponent, UA = { 'User-Agent': 'Zeno/1.0 (personal video assistant)' };
+import { promises as fs } from 'fs'; import path from 'path'; import crypto from 'crypto';
+import { dataPath } from './data-dir'; import { safeFetchBuffer } from './netsafe';
+const DATA = dataPath(), env = (k: string) => process.env[k] || '', enc = encodeURIComponent, UA = { 'User-Agent': 'Zeno/1.0 (personal video assistant)' };
 export type Asset = { file: string; kind: 'image' | 'video'; source: string; id: string; title: string; creator: string; sourceUrl: string; license: string; licenseUrl?: string; attribution: string; commercialOk: boolean; sha?: string };
 type Cand = Omit<Asset, 'file' | 'sha'> & { url: string; ext: string; pre?: () => Promise<unknown> };
 const IDX = path.join(DATA, 'media-index.json');

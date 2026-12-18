@@ -2,17 +2,19 @@
 const { app, BrowserWindow, shell, dialog, session, Tray, Menu, nativeImage, ipcMain, screen, Notification } = require('electron');
 const { spawn } = require('child_process'); const http = require('http'); const path = require('path'); const fs = require('fs');
 const PORT = 3000, URL_ = `http://localhost:${PORT}`, root = path.join(__dirname, '..'), PRELOAD = path.join(__dirname, 'preload.js');
+app.setName('ZENO AI');
 app.setAppUserModelId('com.zeno.app');
 const ICON = path.join(root, 'assets', 'zeno.ico');
 let server = null, win = null, taskWin = null, listener = null, indicator = null, tray = null, quitting = false, tail = '', restarts = 0;
 let cfg = { wake: false, clap: false, sleeping: false, autostart: false, closeToTray: true, sens: 5, gap: 700 };
 let mic = { active: false, what: '' };
 const startedHidden = process.argv.includes('--hidden');
-const envv = k => { try { const x = fs.readFileSync(path.join(root, '.env.local'), 'utf8').match(new RegExp('^' + k + '=(.+)$', 'm')); return x ? x[1].trim() : ''; } catch { return ''; } };
+const tokenFile = () => path.join(app.getPath("userData"), "data", "access-token");
+const envv = k => { if (k === "ZENO_ACCESS_TOKEN") { try { const t = fs.readFileSync(tokenFile(), "utf8").trim(); if (t) return t; } catch {} } try { const x = fs.readFileSync(path.join(root, ".env.local"), "utf8").match(new RegExp("^" + k + "=(.+)$", "m")); return x ? x[1].trim() : ""; } catch { return ""; } };
 const ping = () => new Promise(r => http.get(URL_, res => { res.resume(); r(true); }).on('error', () => r(false)));
 async function waitReady(ms) { const end = Date.now() + ms; while (Date.now() < end) { if (await ping()) return true; if (server && server.exitCode !== null) return false; await new Promise(r => setTimeout(r, 500)); } return false; }
 function stopServer() { quitting = true; if (server && server.exitCode === null) { try { spawn('taskkill', ['/pid', String(server.pid), '/T', '/F']); } catch { server.kill(); } } }
-const rememberMeOn = () => { try { return fs.existsSync(path.join(root, '.data', 'remember-me')); } catch { return false; } };
+const rememberMeOn = () => { try { return fs.existsSync(path.join(app.getPath('userData'), 'data', 'remember-me')); } catch { return false; } };
 
 // The access token comes from .env.local, or (if you typed it in) from the main window's session. Nothing is stored anywhere new.
 async function getToken() {
@@ -111,6 +113,10 @@ ipcMain.on('cmd', async (_e, { cmd, rest }) => {
 if (!app.requestSingleInstanceLock()) { app.quit(); } else {
   app.on('second-instance', showMain);
   app.whenReady().then(async () => {
+    process.env.ZENO_DATA_DIR = path.join(app.getPath('userData'), 'data');
+    process.env.PLAYWRIGHT_BROWSERS_PATH = app.isPackaged ? path.join(process.resourcesPath, 'playwright-browsers') : '0';
+    fs.mkdirSync(process.env.ZENO_DATA_DIR, { recursive: true });
+    process.env.ZENO_ACCESS_TOKEN = envv("ZENO_ACCESS_TOKEN");
     if (!(await ping())) {
       if (!fs.existsSync(path.join(root, '.next', 'BUILD_ID'))) { dialog.showErrorBox('ZENO is not built yet', 'Close this and start ZENO with Zeno.bat (it builds the app the first time).'); return app.quit(); }
       startServer();

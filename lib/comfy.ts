@@ -1,11 +1,11 @@
 // Bridge to YOUR ComfyUI machine (another PC, Colab tunnel or rented GPU). ZENO itself never runs heavy diffusion/video models on this laptop.
 // Text-to-image / image-to-image use built-in standard workflows. Video (Wan 2.1, LTX-Video, HunyuanVideo, CogVideoX, FramePack, AnimateDiff ...) uses YOUR workflow:
 // in ComfyUI choose "Save (API Format)", paste it in ZENO (Video Studio) and use the placeholders {{prompt}} {{image}} {{seed}} {{width}} {{height}} {{frames}} inside it.
-import { promises as fs } from 'fs'; import path from 'path'; import { run, FF } from './media';
+import { promises as fs } from 'fs'; import path from 'path'; import { dataPath } from './data-dir'; import { run, FF } from './media';
 const env = (k: string) => process.env[k] || '';
 export const configured = () => /^https?:\/\//.test(env('COMFY_URL').trim());
 const base = () => { const u = env('COMFY_URL').trim().replace(/\/+$/, ''); if (!/^https?:\/\//.test(u)) throw new Error('Set your ComfyUI address (COMFY_URL) in Settings → ComfyUI, e.g. http://192.168.1.20:8188'); return u; };
-const GEN = () => path.join(process.cwd(), '.data', 'assets', 'gen'); const TPL = () => path.join(process.cwd(), '.data', 'comfy');
+const GEN = () => dataPath('assets', 'gen'); const TPL = () => dataPath('comfy');
 export async function status() {
   if (!configured()) return { ok: false, error: 'COMFY_URL not set' };
   try {

@@ -1,0 +1,44 @@
+name: Build ZENO AI for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - windows-desktop-installer
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Get source code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        shell: pwsh
+        run: |
+          $env:PLAYWRIGHT_BROWSERS_PATH = "$env:GITHUB_WORKSPACE\playwright-browsers"
+          npx playwright install chromium
+
+      - name: Build ZENO Next.js app
+        run: npm run build
+
+      - name: Build Windows installer
+        run: npx --yes electron-builder@25.1.8 --win nsis
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZENO-AI-Windows-Installer
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14

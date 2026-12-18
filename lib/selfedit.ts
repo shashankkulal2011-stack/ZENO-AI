@@ -1,5 +1,5 @@
 // Lets Zeno improve its own code, safely: user approval (enforced in agent.ts), backup, type-check, auto-revert, undo.
-import { promises as fs } from 'fs'; import path from 'path'; import { execFile } from 'child_process';
+import { promises as fs } from 'fs'; import path from 'path'; import { execFile } from 'child_process'; import { dataPath } from './data-dir';
 const ROOT = process.cwd();
 const ALLOW = /^(lib|app)\/[\w./-]+\.(ts|tsx|css)$/;
 const DENY = /^(lib\/auth\.ts|lib\/selfedit\.ts|app\/api\/approve\/|app\/api\/chat\/|lib\/autopilot\.ts|app\/api\/autopilot\/)/; // security + approval gate are off-limits
@@ -24,18 +24,18 @@ export async function applyEdit(file: string, oldS: string, newS: string) {
   if (!oldS || src.split(oldS).length !== 2) throw new Error('"old" text must appear exactly once in the file.');
   if (newS.length > 6000) throw new Error('Edit too large. Make smaller edits.');
   const before = errCount(await typecheck());
-  const dir = path.join(ROOT, '.data/backups', String(Date.now())); await fs.mkdir(dir, { recursive: true });
+  const dir = dataPath('backups', String(Date.now())); await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, 'orig'), src); await fs.writeFile(path.join(dir, 'meta.json'), JSON.stringify({ file: f }));
   await fs.writeFile(abs, src.replace(oldS, () => newS));
   const out = await typecheck();
   if (errCount(out) > before) { await fs.writeFile(abs, src); throw new Error('Edit reverted because it adds code errors:\n' + out.slice(0, 500)); }
-  await fs.writeFile(path.join(ROOT, '.data/needs-rebuild'), '1');
+  await fs.writeFile(dataPath('needs-rebuild'), '1');
   return `Edited ${f} and checked it for errors. Close Zeno and open it again with Zeno.bat to use the change (it rebuilds by itself). Say "undo" to roll back.`;
 }
 export async function rollback() {
-  const base = path.join(ROOT, '.data/backups'); const dirs = (await fs.readdir(base).catch(() => [])).sort().reverse();
+  const base = dataPath('backups'); const dirs = (await fs.readdir(base).catch(() => [])).sort().reverse();
   if (!dirs.length) throw new Error('Nothing to undo.');
   const d = path.join(base, dirs[0]); const { file } = JSON.parse(await fs.readFile(path.join(d, 'meta.json'), 'utf8'));
   await fs.writeFile(path.join(ROOT, safe(file, true)), await fs.readFile(path.join(d, 'orig'), 'utf8')); await fs.rm(d, { recursive: true });
-  await fs.writeFile(path.join(ROOT, '.data/needs-rebuild'), '1'); return `Restored ${file}. Restart Zeno with Zeno.bat to apply.`;
+  await fs.writeFile(dataPath('needs-rebuild'), '1'); return `Restored ${file}. Restart Zeno with Zeno.bat to apply.`;
 }

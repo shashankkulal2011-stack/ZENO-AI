@@ -1,6 +1,7 @@
 // Google OAuth + YouTube. Refresh token is stored server-side in .data/ (local use only).
 import { promises as fs } from 'fs'; import path from 'path';
-const F = '.data/google.json'; const env = (k: string) => process.env[k] || ''; const B = 'https://www.googleapis.com/youtube/v3';
+import { dataPath } from './data-dir';
+const F = dataPath('google.json'); const env = (k: string) => process.env[k] || ''; const B = 'https://www.googleapis.com/youtube/v3';
 const redirect = () => env('GOOGLE_REDIRECT') || 'http://localhost:3000/api/google/callback';
 const SCOPES = ['https://www.googleapis.com/auth/youtube.force-ssl', 'https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/yt-analytics.readonly', 'https://www.googleapis.com/auth/calendar.events'];
 let state = ''; let cache = { t: '', exp: 0 };
@@ -18,7 +19,7 @@ export async function exchange(code: string, s: string) {
   if (!state || s !== state) throw new Error('Invalid sign-in state. Start again from Zeno.'); state = '';
   const j = await tokenReq({ code, redirect_uri: redirect(), grant_type: 'authorization_code' });
   if (!j.refresh_token) throw new Error('No refresh token returned. Remove Zeno at myaccount.google.com/permissions and retry.');
-  await fs.mkdir('.data', { recursive: true }); await fs.writeFile(F, JSON.stringify({ refresh_token: j.refresh_token, v: 4 })); cache = { t: '', exp: 0 };
+  await fs.mkdir(path.dirname(F), { recursive: true }); await fs.writeFile(F, JSON.stringify({ refresh_token: j.refresh_token, v: 4 })); cache = { t: '', exp: 0 };
 }
 export const connected = async () => { try { return JSON.parse(await fs.readFile(F, 'utf8')).v === 4; } catch { return false; } };
 export const disconnect = async () => { cache = { t: '', exp: 0 }; await fs.rm(F, { force: true }); };
@@ -74,7 +75,7 @@ export async function ytUpdateVideo(id: string, p: { title?: string; description
 }
 
 export async function ytUpload(file: string, m: { title: string; description?: string; tags?: string[]; privacy?: string; publishAt?: string }) {
-  const abs = path.resolve(String(file)); if (!abs.startsWith(path.resolve('.data/videos') + path.sep)) throw new Error('Only videos made by Zeno can be uploaded.');
+  const abs = path.resolve(String(file)); const root = path.resolve(dataPath('videos')); const rel = path.relative(root, abs); if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw new Error('Only videos made by Zeno can be uploaded.');
   const st = await fs.stat(abs).catch(() => { throw new Error('Video file not found.'); });
   if (st.size < 1000 || st.size > 500 * 1048576) throw new Error('Video file is empty or larger than 500 MB.');
   const privacy = ['private', 'unlisted', 'public'].includes(String(m.privacy)) ? String(m.privacy) : 'private';

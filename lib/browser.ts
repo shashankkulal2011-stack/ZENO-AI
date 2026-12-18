@@ -1,5 +1,5 @@
 // Real browser automation via Playwright (Chromium), and opening local apps/files/URLs with the OS. Every click/open needs user approval.
-import path from 'path'; import { execFile } from 'child_process'; import { promises as fs } from 'fs';
+import path from 'path'; import { execFile } from 'child_process'; import { promises as fs } from 'fs'; import { dataPath } from './data-dir';
 let chromium: any = null, browser: any = null, page: any = null;
 async function lib() { if (!chromium) { try { chromium = require('playwright').chromium; } catch { throw new Error('Playwright is not installed. Run "npm install" then "npx playwright install chromium" in the zeno folder, and restart Zeno.'); } } return chromium; }
 async function pg() { await lib(); if (!browser || !browser.isConnected()) { browser = await chromium.launch({ headless: false }); page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); } return page; }
@@ -14,7 +14,7 @@ export async function browserClick(text: string) {
 }
 export async function browserType(text: string) { const p = await pg(); await p.keyboard.type(String(text).slice(0, 200)); return 'Typed.'; }
 export async function browserScreenshot() {
-  const p = await pg(); const dir = path.join(process.cwd(), '.data', 'screens'); await fs.mkdir(dir, { recursive: true });
+  const p = await pg(); const dir = dataPath('screens'); await fs.mkdir(dir, { recursive: true });
   const file = path.join(dir, `${Date.now()}.jpg`); await p.screenshot({ path: file, type: 'jpeg', quality: 70 }); return { file, url: p.url(), title: await p.title() };
 }
 export const browserClose = async () => { if (browser) { await browser.close().catch(() => {}); browser = null; page = null; } return 'Browser closed.'; };
@@ -28,7 +28,7 @@ export function openApp(name: string): Promise<string> {
   });
 }
 export function playFile(file: string): Promise<string> {
-  const abs = path.resolve(String(file)); const root = path.resolve('.data');
-  if (!abs.startsWith(root + path.sep)) return Promise.reject(new Error("For safety I can only open Zeno's own files this way (videos it made, images it found)."));
+  const abs = path.resolve(String(file)); const root = path.resolve(dataPath()); const rel = path.relative(root, abs);
+  if (!rel || rel.startsWith('..' + path.sep) || rel === '..' || path.isAbsolute(rel)) return Promise.reject(new Error("For safety I can only open Zeno's own files this way (videos it made, images it found)."));
   return new Promise((res, rej) => execFile('cmd', ['/c', 'start', '""', abs], { timeout: 10000 }, e => e ? rej(new Error(e.message)) : res('Opened ' + path.basename(abs))));
 }

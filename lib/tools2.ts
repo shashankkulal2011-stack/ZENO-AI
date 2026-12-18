@@ -1,11 +1,11 @@
 // Extra capabilities: safe file downloads, allow-listed tool installs, Chess.com stats (read-only), GitHub repos.
 import { promises as fs } from 'fs'; import path from 'path'; import { execFile } from 'child_process';
-import { safeFetchBuffer } from './netsafe';
+import { safeFetchBuffer } from './netsafe'; import { dataPath } from './data-dir';
 export async function downloadFile(url: string, name?: string) {
   const u = new URL(url); const base = (name || path.basename(u.pathname) || 'download').replace(/[^\w.-]/g, '_').slice(0, 80);
   if (/\.(exe|msi|bat|cmd|ps1|vbs|scr|js|jar|com|lnk)$/i.test(base)) throw new Error('Program files are not downloaded this way. To install software use install_tool.');
   const buf = await safeFetchBuffer(url, 200 * 1048576, 10 * 60000).catch(e => { throw new Error(e.message === 'Too large' ? 'File is larger than 200 MB.' : e.message); });
-  const dir = path.join(process.cwd(), '.data/downloads'); await fs.mkdir(dir, { recursive: true }); const file = path.join(dir, base);
+  const dir = dataPath('downloads'); await fs.mkdir(dir, { recursive: true }); const file = path.join(dir, base);
   await fs.writeFile(file, buf); return { file, sizeMB: +(buf.length / 1048576).toFixed(2) };
 }
 const PKG: Record<string, string> = { ffmpeg: 'Gyan.FFmpeg', git: 'Git.Git', python: 'Python.Python.3.12', vlc: 'VideoLAN.VLC', '7zip': '7zip.7zip', 'yt-dlp': 'yt-dlp.yt-dlp', stockfish: 'OfficialStockfish.Stockfish', nodejs: 'OpenJS.NodeJS.LTS' };

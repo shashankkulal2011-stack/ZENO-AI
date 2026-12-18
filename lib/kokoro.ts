@@ -1,5 +1,5 @@
 // Kokoro: free, local, offline text-to-speech (Apache-2.0, 82M params, runs on CPU). First use downloads the model (~90-300MB) from Hugging Face.
-import { promises as fs } from 'fs'; import path from 'path';
+import { promises as fs } from 'fs'; import path from 'path'; import { dataPath } from './data-dir';
 let cached: any = null;
 export const VOICES = ['af_bella', 'af_sky', 'af_sarah', 'am_adam', 'am_michael', 'bf_emma', 'bm_george'];
 async function load() {
@@ -12,6 +12,6 @@ export async function installed() { try { require.resolve('kokoro-js'); return t
 export async function speak(text: string, voice = 'af_bella') {
   const tts = await load().catch(e => { throw new Error('Kokoro could not load (first run downloads its model and needs internet once): ' + e.message); });
   const audio = await tts.generate(String(text).slice(0, 2000), { voice: VOICES.includes(voice) ? voice : 'af_bella' });
-  const dir = path.join(process.cwd(), '.data', 'audio'); await fs.mkdir(dir, { recursive: true }); const file = path.join(dir, `${Date.now()}-kokoro.wav`);
+  const dir = dataPath('audio'); await fs.mkdir(dir, { recursive: true }); const file = path.join(dir, `${Date.now()}-kokoro.wav`);
   await audio.save(file); return file;
 }

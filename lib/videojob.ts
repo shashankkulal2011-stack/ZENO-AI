@@ -1,7 +1,7 @@
 // Script → scenes → images → (clips) → narration → captions → render. Honest, step-by-step. Nothing is uploaded.
-import { promises as fs } from 'fs'; import path from 'path'; import { startJob } from './jobs'; import { generateImage } from './images'; import * as comfy from './comfy'; import { makeVideo, run, FF, hasFfmpeg } from './media';
+import { promises as fs } from 'fs'; import path from 'path'; import { startJob } from './jobs'; import { generateImage } from './images'; import * as comfy from './comfy'; import { makeVideo, run, FF, hasFfmpeg } from './media'; import { dataPath } from './data-dir';
 export type Scene = { n: number; seconds: number; narration: string; visual: string; camera?: string };
-const ASSETS = () => path.join(process.cwd(), '.data', 'assets', 'gen');
+const ASSETS = () => dataPath('assets', 'gen');
 async function toAssets(src: string, name: string) { await fs.mkdir(ASSETS(), { recursive: true }); const dst = path.join(ASSETS(), name); if (path.resolve(src) !== dst) await fs.copyFile(src, dst); return dst; }
 async function motion(img: string, secs: number, camera: string, vertical: boolean, out: string, signal: AbortSignal) {   // still image -> short clip with slow camera movement
   const W = vertical ? 1080 : 1920, H = vertical ? 1920 : 1080, frames = Math.max(30, Math.round(secs * 30)); const pan = /\bpan|track|slide/i.test(camera), out_ = /zoom out|pull back|dolly out/i.test(camera);

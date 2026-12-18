@@ -1,5 +1,5 @@
 // Repository Manager: honest decisions + LIVE checks (GitHub API for license/maintenance; local checks for installed/connected).
-import { promises as fs } from 'fs'; import { run, FF } from './media';
+import { promises as fs } from 'fs'; import { dataPath, DATA_DIR } from './data-dir'; import { run, FF } from './media';
 const MCP = 'Not installed. Zeno already uses the official YouTube APIs directly with your own OAuth. An MCP server would be another unreviewed program holding your Google login and would duplicate features. I could not read its source from here; check its live license and activity below if you want to review it yourself.';
 type R = { id: string; name: string; repo: string; role: string; decision: 'integrated' | 'optional' | 'not-integrated' | 'rejected'; why: string };
 export const REPOS: R[] = [
@@ -54,10 +54,10 @@ export const REPOS: R[] = [
   ...['mateogasme/youtube-studio-mcp', 'oliverhruby/youtube-mcp', 'pratikgh0se/youtube-mcp', 'miller-joe/youtube-mcp', 'pauling-ai/youtube-mcp-server', 'i1s-abhishek/youtube-studio-mcp', 'mrchevyceleb/youtube-mcp', 'vamsi-kodimela/maagpi-youtube-mcp']
     .map(repo => ({ id: 'mcp-' + repo.split('/')[1], name: repo.split('/')[1], repo, role: 'YouTube MCP server', decision: 'rejected' as const, why: MCP })),
 ];
-const DF = '.data/repos.json'; const cache: Record<string, { at: number; v: any }> = {};
+const DF = dataPath('repos.json'); const cache: Record<string, { at: number; v: any }> = {};
 const load = async () => { try { return JSON.parse(await fs.readFile(DF, 'utf8')); } catch { return { disabled: [] as string[] }; } };
 export const repoEnabled = async (id: string) => !(await load()).disabled.includes(id);
-export async function setRepoEnabled(id: string, on: boolean) { if (!REPOS.some(r => r.id === id)) throw new Error('Unknown repository'); const d = await load(); d.disabled = d.disabled.filter((x: string) => x !== id); if (!on) d.disabled.push(id); await fs.mkdir('.data', { recursive: true }); await fs.writeFile(DF, JSON.stringify(d)); }
+export async function setRepoEnabled(id: string, on: boolean) { if (!REPOS.some(r => r.id === id)) throw new Error('Unknown repository'); const d = await load(); d.disabled = d.disabled.filter((x: string) => x !== id); if (!on) d.disabled.push(id); await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(DF, JSON.stringify(d)); }
 async function gh(repo: string) {
   const c = cache[repo]; if (c && Date.now() - c.at < 3600e3) return c.v;
   const h: any = { Accept: 'application/vnd.github+json', 'User-Agent': 'Zeno' }; if (process.env.GITHUB_TOKEN) h.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
@@ -68,15 +68,15 @@ async function gh(repo: string) {
   } catch (e: any) { v = { error: e.message }; } cache[repo] = { at: Date.now(), v }; return v;
 }
 const ping = (u: string) => fetch(u, { signal: AbortSignal.timeout(2500) }).then(r => r.ok).catch(() => false);
-const DFC = '.data/custom-repos.json';
+const DFC = dataPath('custom-repos.json');
 export const loadCustomRepos = async (): Promise<{ repo: string; addedAt: string }[]> => { try { return JSON.parse(await fs.readFile(DFC, 'utf8')); } catch { return []; } };
 export async function addCustomRepo(repo: string) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('Use the form owner/name, like torvalds/linux.');
   const info = await gh(repo); if ((info as any).error) throw new Error('Could not find that repository on GitHub: ' + (info as any).error);
   const list = await loadCustomRepos(); if (list.some(r => r.repo === repo)) return list; list.push({ repo, addedAt: new Date().toISOString() });
-  await fs.mkdir('.data', { recursive: true }); await fs.writeFile(DFC, JSON.stringify(list)); return list;
+  await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(DFC, JSON.stringify(list)); return list;
 }
-export async function removeCustomRepo(repo: string) { const list = (await loadCustomRepos()).filter(r => r.repo !== repo); await fs.mkdir('.data', { recursive: true }); await fs.writeFile(DFC, JSON.stringify(list)); return list; }
+export async function removeCustomRepo(repo: string) { const list = (await loadCustomRepos()).filter(r => r.repo !== repo); await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(DFC, JSON.stringify(list)); return list; }
 async function local(id: string) {
   try {
     if (id === 'playwright') { try { require.resolve('playwright'); return { installed: true, connected: true, version: '' }; } catch { return { installed: false, connected: false, error: 'npm install, then npx playwright install chromium' }; } }

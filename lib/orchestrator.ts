@@ -1,5 +1,5 @@
 // Central orchestrator: picks ONE specialist agent per request, gives it only the tools it needs (least privilege), tracks the run.
-import { promises as fs } from 'fs'; import { runAgent, tools } from './agent'; import { Msg, strongestConfigured, active, model, Provider } from './brain'; import { complete } from './brain'; import { startRun, bumpRun, endRun, loadRuns, liveRuns } from './runs';
+import { promises as fs } from 'fs'; import { dataPath, DATA_DIR } from './data-dir'; import { runAgent, tools } from './agent'; import { Msg, strongestConfigured, active, model, Provider } from './brain'; import { complete } from './brain'; import { startRun, bumpRun, endRun, loadRuns, liveRuns } from './runs';
 type Def = { id: string; name: string; desc: string; tools: string[] | null; extra: string; rx: RegExp | null; max: number };
 const YT = ['youtube_channel', 'youtube_analytics', 'youtube_trending', 'youtube_search'], MEM = ['recall', 'remember', 'get_time'];
 export const AGENTS: Def[] = [
@@ -13,9 +13,9 @@ export const AGENTS: Def[] = [
     extra: 'You are DeepHat AI, an ethical cybersecurity tutor — education only. You explain concepts, vulnerabilities, defenses, and help interpret logs or results from labs the user owns or is explicitly authorized to test (CTFs, intentionally-vulnerable local VMs like those from vulnhub/HackTheBox the user is enrolled in). You do NOT write ready-to-run exploit code or attack tooling aimed at a real, named, third-party system, assist in bypassing authentication/CAPTCHA, or help access accounts/systems without clear authorization. If asked to attack something that is not clearly the user\'s own or an authorized practice target, explain the concept generally instead and decline the targeted part.', rx: /deephat|cybersecurity|hacking|penetration test|pentest|vulnerabilit|ctf\b|exploit (concept|explain)|secure coding|owasp/i, max: 8 },
   { id: 'general', name: 'General assistant', desc: 'Everything else, with access to all enabled tools.', tools: null, extra: '', rx: null, max: 10 },
 ];
-const DF = '.data/agents.json';
+const DF = dataPath('agents.json');
 export const loadDisabled = async (): Promise<string[]> => { try { return JSON.parse(await fs.readFile(DF, 'utf8')).disabled || []; } catch { return []; } };
-export async function setAgentEnabled(id: string, on: boolean) { if (id === 'general' || !AGENTS.some(a => a.id === id)) throw new Error('This agent cannot be changed.'); const d = (await loadDisabled()).filter(x => x !== id); if (!on) d.push(id); await fs.mkdir('.data', { recursive: true }); await fs.writeFile(DF, JSON.stringify({ disabled: d })); }
+export async function setAgentEnabled(id: string, on: boolean) { if (id === 'general' || !AGENTS.some(a => a.id === id)) throw new Error('This agent cannot be changed.'); const d = (await loadDisabled()).filter(x => x !== id); if (!on) d.push(id); await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(DF, JSON.stringify({ disabled: d })); }
 export const route = (t: string) => AGENTS.find(a => a.rx && a.rx.test(t))?.id || 'general';
 function allowed(def: Def, dis: string[]): string[] {
   const all = Object.keys(tools); if (def.tools) return def.tools.filter(t => all.includes(t));

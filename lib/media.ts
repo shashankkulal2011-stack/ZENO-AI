@@ -1,15 +1,16 @@
 // Video pipeline: free narration (Piper or Kokoro, no cloud voice), free media (media2.ts), FFmpeg rendering. Files live in .data/ (never in the browser).
-import { promises as fs } from 'fs'; import path from 'path'; import { execFile } from 'child_process'; import { mediaStatus, writeCredits } from './media2';
+import { promises as fs } from 'fs'; import path from 'path';
+import { dataPath } from './data-dir'; import { execFile } from 'child_process'; import { mediaStatus, writeCredits } from './media2';
 import * as piper from './piper'; import * as kokoro from './kokoro';
 const env = (k: string) => process.env[k] || '';
-export const DATA = path.join(process.cwd(), '.data');
+export const DATA = dataPath();
 export const FF = () => env('FFMPEG_PATH') || 'ffmpeg';
 export const FP = () => env('FFMPEG_PATH') ? path.join(path.dirname(env('FFMPEG_PATH')), 'ffprobe' + path.extname(env('FFMPEG_PATH'))) : 'ffprobe';
 export const run = (cmd: string, args: string[], ms = 120000, cwd?: string) => new Promise<string>((res, rej) =>
   execFile(cmd, args, { timeout: ms, maxBuffer: 2e7, cwd }, (e, out, err) => e ? rej(new Error(String(err || e.message).slice(-600))) : res(String(out))));
 export const hasFfmpeg = () => run(FF(), ['-version'], 8000).then(() => true).catch(() => false);
 const duration = async (f: string) => parseFloat(await run(FP(), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], 30000)) || 0;
-export const inside = (f: string, sub: string) => { const a = path.resolve(f); if (!a.startsWith(path.join(DATA, sub) + path.sep)) throw new Error(`File must be inside .data/${sub}`); return a; };
+export const inside = (f: string, sub: string) => { const a = path.resolve(f); const root = path.resolve(path.join(DATA, sub)); const rel = path.relative(root, a); if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw new Error(`File must be inside .data/${sub}`); return a; };
 
 export async function toolStatus() {
   const ff = await hasFfmpeg(); const piperOn = await piper.installed(); const kokoroOn = await kokoro.installed();

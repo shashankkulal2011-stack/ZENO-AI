@@ -1,7 +1,8 @@
 // AI image generation: Gemini (image-capable model) or OpenAI GPT Image, whichever is configured. No text-to-video generator is wired (see README).
 import { promises as fs } from 'fs'; import path from 'path';
+import { dataPath } from './data-dir';
 const env = (k: string) => process.env[k] || '';
-async function save(buf: Buffer, ext: string) { const dir = path.join(process.cwd(), '.data', 'generated'); await fs.mkdir(dir, { recursive: true }); const file = path.join(dir, `${Date.now()}.${ext}`); await fs.writeFile(file, buf); return file; }
+async function save(buf: Buffer, ext: string) { const dir = dataPath('generated'); await fs.mkdir(dir, { recursive: true }); const file = path.join(dir, `${Date.now()}.${ext}`); await fs.writeFile(file, buf); return file; }
 export async function generateImage(prompt: string, vertical = false) {
   const p = String(prompt || '').slice(0, 900); if (!p) throw new Error('Describe the image you want.');
   if (env('COMFY_URL') && env('ZENO_IMAGE_BACKEND') !== 'cloud') { const { comfyTxt2Img } = await import('./comfy'); try { return await comfyTxt2Img(p, { vertical }); } catch (e: any) { if (!env('GEMINI_API_KEY') && !env('OPENAI_API_KEY')) throw e; } }  // your own ComfyUI machine first, cloud as fallback

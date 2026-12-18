@@ -1,6 +1,7 @@
 // Windows computer control. OFF by default (Settings → ZENO_COMPUTER_CONTROL). Every action needs your approval. No delete / send / purchase / security actions exist here at all.
 import { promises as fs } from 'fs'; import path from 'path'; import os from 'os'; import { execFile } from 'child_process';
-const DATA = () => path.join(process.cwd(), '.data');
+import { dataPath } from './data-dir';
+const DATA = () => dataPath();
 export const enabled = () => process.env.ZENO_COMPUTER_CONTROL === '1';
 let stopFlag = false; export const requestStop = () => { stopFlag = true; };
 const APPS: Record<string, string> = { notepad: 'notepad', calculator: 'calc', calc: 'calc', paint: 'mspaint', explorer: 'explorer', chrome: 'chrome', edge: 'msedge', firefox: 'firefox', vscode: 'code', word: 'winword', excel: 'excel', powerpoint: 'powerpnt', wordpad: 'write', snipping: 'snippingtool' };

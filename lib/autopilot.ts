@@ -1,8 +1,8 @@
 // Autopilot: makes + uploads videos by itself within limits the user sets. Guardrails live HERE (protected from self-editing).
-import { promises as fs } from 'fs'; import { runAgent, Step } from './agent'; import { startRun, bumpRun, endRun } from './runs';
+import { promises as fs } from 'fs'; import { dataPath, DATA_DIR } from './data-dir'; import { runAgent, Step } from './agent'; import { startRun, bumpRun, endRun } from './runs';
 export type Cfg = { enabled: boolean; paused: boolean; shortsPerDay: number; longPerDay: number; niche: string; language: string; mode: 'private' | 'schedule' | 'public'; hour: number };
 export type Entry = { at: string; ok: boolean; kind?: 'short' | 'long'; title?: string; url?: string; note: string };
-const CF = '.data/autopilot.json', LG = '.data/autopilot-log.json';
+const CF = dataPath('autopilot.json'), LG = dataPath('autopilot-log.json');
 const DEF: Cfg = { enabled: false, paused: false, shortsPerDay: 1, longPerDay: 1, niche: '', language: 'English', mode: 'private', hour: 10 };
 let running = false, ctl: AbortController | null = null, live: Step[] = [], curKind = '';
 export const isRunning = () => running; export const getLive = () => ({ running, kind: curKind, steps: live.slice(-25) });
@@ -15,7 +15,7 @@ export async function saveCfg(p: any) {
   if (p.shortsPerDay !== undefined) c.shortsPerDay = clamp(p.shortsPerDay, 0, 3); if (p.longPerDay !== undefined) c.longPerDay = clamp(p.longPerDay, 0, 2);
   if (typeof p.niche === 'string') c.niche = p.niche.slice(0, 120); if (typeof p.language === 'string') c.language = p.language.slice(0, 30);
   if (['private', 'schedule', 'public'].includes(p.mode)) c.mode = p.mode; if (p.hour !== undefined && +p.hour >= 0 && +p.hour <= 23) c.hour = Math.floor(+p.hour);
-  await fs.mkdir('.data', { recursive: true }); await fs.writeFile(CF, JSON.stringify(c, null, 1)); return c;
+  await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(CF, JSON.stringify(c, null, 1)); return c;
 }
 const ist = () => new Date(Date.now() + 330 * 60000); const day = (t: number) => new Date(t + 330 * 60000).toISOString().slice(0, 10);
 export async function todayCounts() { const d = day(Date.now()), t = (await loadLog()).filter(e => e.ok && day(new Date(e.at).getTime()) === d); return { short: t.filter(e => e.kind === 'short').length, long: t.filter(e => e.kind === 'long').length }; }
@@ -46,7 +46,7 @@ In order: 1) check_tools (stop and report if something is missing). 2) youtube_c
     const steps = await runAgent([{ role: 'user', content: goal }], { maxSteps: 18, approveAuto: auto, signal: ctl.signal, onStep: s => { bumpRun(run.id); live.push(s); if (live.length > 60) live.shift(); } });
     const up = steps.find(s => s.type === 'result' && /Uploaded: https:\/\/youtu\.be\//.test(s.text)), tool = [...steps].reverse().find(s => s.type === 'tool' && s.text.startsWith('youtube_upload'));
     const title = tool?.text.match(/"title":"((?:[^"\\]|\\.)*)"/)?.[1], err = [...steps].reverse().find(s => s.type === 'error');
-    await fs.mkdir('.data', { recursive: true }); await fs.writeFile('.data/autopilot-last.json', JSON.stringify(steps.map(s => ({ t: s.type, x: s.text.slice(0, 300) })), null, 1));
+    await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(dataPath('autopilot-last.json'), JSON.stringify(steps.map(s => ({ t: s.type, x: s.text.slice(0, 300) })), null, 1));
     const appr = steps.find(s => s.type === 'approval'), fin = steps.find(s => s.type === 'final')?.text, lastTool = [...steps].reverse().find(s => s.type === 'tool')?.text.split(' ')[0];
     const why = err ? err.text : appr ? `Needs approval for ${appr.tool}, which autopilot may not do` : fin ? `Stopped: ${fin}` : `Ran out of steps after ${lastTool || 'the start'}`;
     entry = up ? { at: new Date().toISOString(), ok: true, kind, title, url: up.text.match(/https:\/\/youtu\.be\/[\w-]+/)?.[0], note: `${c.mode} · ${kind}` } : { at: new Date().toISOString(), ok: false, kind, note: why.slice(0, 240) };
@@ -55,5 +55,5 @@ In order: 1) check_tools (stop and report if something is missing). 2) youtube_c
   await endRun(run.id, entry.ok ? 'done' : 'failed', entry.ok ? undefined : entry.note);
   log = [...(await loadLog()), entry].slice(-60);
   if (log.slice(-3).length === 3 && log.slice(-3).every(e => !e.ok)) { await saveCfg({ enabled: false }); log.push({ at: new Date().toISOString(), ok: false, note: 'Autopilot paused after 3 failures in a row.' }); }
-  await fs.mkdir('.data', { recursive: true }); await fs.writeFile(LG, JSON.stringify(log, null, 1)); return entry;
+  await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(LG, JSON.stringify(log, null, 1)); return entry;
 }

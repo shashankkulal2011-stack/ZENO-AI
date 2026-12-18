@@ -1,7 +1,7 @@
 // Controlled self-development. ZENO edits a COPY of its own source in .data/selfdev/work. Nothing touches the live app until you approve a deploy.
 // Deploy = backup live files -> new git branch dev/<time> -> copy approved files -> commit. Rollback = back to the previous branch. AI code never executes commands.
-import { promises as fs } from 'fs'; import path from 'path'; import { spawn } from 'child_process'; import { lineDiff } from './workspace';
-const LIVE = () => process.cwd(), SB = () => path.join(LIVE(), '.data', 'selfdev', 'work'), ST = () => path.join(LIVE(), '.data', 'selfdev', 'state.json');
+import { promises as fs } from 'fs'; import path from 'path'; import { spawn } from 'child_process'; import { lineDiff } from './workspace'; import { dataPath, DATA_DIR } from './data-dir';
+const LIVE = () => process.cwd(), SB = () => dataPath('selfdev', 'work'), ST = () => dataPath('selfdev', 'state.json');
 const DIRS = ['app', 'lib', 'components', 'electron', 'tests', 'docs', 'public'], FILES = ['README.md', 'next.config.js', 'tsconfig.json', 'Zeno.bat', 'Install-Voice.bat'];
 const PROTECTED = ['lib/selfdev.ts', 'lib/workspace.ts', 'lib/computer.ts', 'lib/auth.ts', 'lib/secrets.ts', 'lib/netsafe.ts', 'electron/main.js', 'electron/preload.js', 'app/api/selfdev/route.ts', 'app/api/computer/route.ts', 'package.json'];   // security-critical: only a human may change these
 const OKEXT = /\.(ts|tsx|js|jsx|json|css|md|bat|html)$/;
@@ -40,15 +40,15 @@ export async function deploy(approved: boolean) {
   const g = (a: string[]) => sh('git', ['-c', 'user.name=ZENO', '-c', 'user.email=zeno@local', ...a], LIVE(), 60000); const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   if (!(await fs.stat(path.join(LIVE(), '.git')).catch(() => null))) { await g(['init']); await g(['add', '-A']); await g(['commit', '-m', 'ZENO baseline before self-development']); }
   const prev = (await g(['rev-parse', '--abbrev-ref', 'HEAD'])).out.trim(); await g(['add', '-A']); await g(['commit', '-m', 'snapshot before self-development']);   // may say "nothing to commit": fine
-  const bk = path.join(LIVE(), '.data', 'backups', '_self', stamp); for (const c of ch) { const old = path.join(LIVE(), c.path); if (await fs.stat(old).catch(() => null)) { await fs.mkdir(path.dirname(path.join(bk, c.path)), { recursive: true }); await fs.copyFile(old, path.join(bk, c.path)); } }
+  const bk = dataPath('backups', '_self', stamp); for (const c of ch) { const old = path.join(LIVE(), c.path); if (await fs.stat(old).catch(() => null)) { await fs.mkdir(path.dirname(path.join(bk, c.path)), { recursive: true }); await fs.copyFile(old, path.join(bk, c.path)); } }
   const br = 'dev/' + stamp; const mk = await g(['checkout', '-b', br]); if (/fatal|error/i.test(mk.out)) throw new Error('Could not create the development branch: ' + mk.out.slice(0, 200));
   for (const c of ch) { const dst = path.join(LIVE(), c.path); await fs.mkdir(path.dirname(dst), { recursive: true }); await fs.copyFile(path.join(SB(), c.path), dst); }
-  await g(['add', '-A']); await g(['commit', '-m', `ZENO self-development: ${ch.map(c => c.path).join(', ').slice(0, 200)}`]); await fs.mkdir(path.join(LIVE(), '.data'), { recursive: true }); await fs.writeFile(path.join(LIVE(), '.data', 'needs-rebuild'), '1');
+  await g(['add', '-A']); await g(['commit', '-m', `ZENO self-development: ${ch.map(c => c.path).join(', ').slice(0, 200)}`]); await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(dataPath('needs-rebuild'), '1');
   await saveState({ ...st, last: { branch: br, prev, files: ch.map(c => c.path), at: Date.now(), backup: bk } }); return { branch: br, previous: prev, files: ch.map(c => c.path), note: 'Deployed to a new git branch. Restart ZENO with Zeno.bat so it rebuilds. To undo: Rollback.' };
 }
 export async function rollback() {
   const st = await state(); const l = st.last; if (!l) throw new Error('No self-development deploy to roll back.'); const g = (a: string[]) => sh('git', a, LIVE(), 60000);
   const r = await g(['checkout', l.prev]); if (/error|fatal/i.test(r.out)) { for (const f of l.files) { const b = path.join(l.backup, f); if (await fs.stat(b).catch(() => null)) await fs.copyFile(b, path.join(LIVE(), f)); } }   // fallback: restore from file backups
-  await fs.writeFile(path.join(LIVE(), '.data', 'needs-rebuild'), '1'); await saveState({ ...st, last: null }); return { restored: l.prev, note: 'Rolled back. Restart ZENO so it rebuilds.' };
+  await fs.writeFile(dataPath('needs-rebuild'), '1'); await saveState({ ...st, last: null }); return { restored: l.prev, note: 'Rolled back. Restart ZENO so it rebuilds.' };
 }
 export async function status() { const s = await state(); return { prepared: !!s.prepared, tests: s.tests || null, last: s.last || null, protectedFiles: PROTECTED }; }

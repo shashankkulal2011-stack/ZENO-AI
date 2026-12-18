@@ -1,6 +1,6 @@
 // Piper: free, local, offline text-to-speech (GPL-licensed, runs entirely on this PC — no cloud, no per-use cost).
-import { promises as fs } from 'fs'; import path from 'path'; import { execFile } from 'child_process'; import { safeFetchBuffer } from './netsafe';
-const DIR = path.join(process.cwd(), '.data', 'piper'); const EXE = path.join(DIR, 'piper.exe');
+import { promises as fs } from 'fs'; import path from 'path'; import { execFile } from 'child_process'; import { safeFetchBuffer } from './netsafe'; import { dataPath } from './data-dir';
+const DIR = dataPath('piper'); const EXE = path.join(DIR, 'piper.exe');
 export const VOICES: Record<string, string> = { 'amy (US English, female)': 'en_US-amy-medium', 'ryan (US English, male)': 'en_US-ryan-medium', 'alba (UK English, female)': 'en_GB-alba-medium', 'northern-english-male (UK English, male)': 'en_GB-northern_english_male-medium' };
 const voiceFiles = (v: string) => ({ onnx: path.join(DIR, 'voices', v + '.onnx'), cfg: path.join(DIR, 'voices', v + '.onnx.json') });
 export const installed = async () => !!(await fs.stat(EXE).catch(() => null));
@@ -24,7 +24,7 @@ export async function speak(text: string, voiceName: string) {
   if (!(await installed())) throw new Error('Piper is not installed. Use install_piper first.');
   const id = VOICES[voiceName] || (await installedVoices())[0]; if (!id) throw new Error('No Piper voice installed yet.');
   const { onnx } = voiceFiles(id); if (!(await fs.stat(onnx).catch(() => null))) throw new Error(`Voice "${voiceName}" is not downloaded. Use install_piper_voice first.`);
-  const dir = path.join(process.cwd(), '.data', 'audio'); await fs.mkdir(dir, { recursive: true }); const out = path.join(dir, `${Date.now()}-piper.wav`);
+  const dir = dataPath('audio'); await fs.mkdir(dir, { recursive: true }); const out = path.join(dir, `${Date.now()}-piper.wav`);
   await new Promise<void>((res, rej) => { const p = execFile(EXE, ['--model', onnx, '--output_file', out], { timeout: 30000 }, e => e ? rej(e) : res()); p.stdin?.end(String(text).slice(0, 2000)); });
   return out;
 }

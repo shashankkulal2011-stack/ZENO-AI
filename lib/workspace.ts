@@ -1,6 +1,6 @@
 // Coding workspace. Projects live in .data/projects/<name>. Every write is backed up first; rollback restores. Commands need explicit approval and are filtered.
-import { promises as fs } from 'fs'; import path from 'path'; import { spawn } from 'child_process';
-const ROOT = () => path.resolve('.data', 'projects'), BK = () => path.resolve('.data', 'backups');
+import { promises as fs } from 'fs'; import path from 'path'; import { spawn } from 'child_process'; import { dataPath } from './data-dir';
+const ROOT = () => dataPath('projects'), BK = () => dataPath('backups');
 const SKIP = new Set(['node_modules', '.git', '.next', '.backups', 'dist', '__pycache__']);
 export const safeName = (n: string) => { const s = String(n || '').trim().replace(/[^a-zA-Z0-9_-]/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); if (!s) throw new Error('Give the project a name (letters, numbers, - and _).'); return s; };
 export const projDir = (n: string) => path.join(ROOT(), safeName(n));
