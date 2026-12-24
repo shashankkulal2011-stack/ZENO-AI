@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZENO AI</title>
+<style>
+body{background:#0b0f19;color:white;font-family:Arial;margin:0;padding:20px}
+h1{color:#00d9ff}
+#messages{height:65vh;overflow:auto}
+input{padding:12px;width:70%;background:#182333;color:white;border:0}
+button{padding:12px;background:#00d9ff;border:0;border-radius:5px}
+</style>
+</head>
+<body>
+<h1>ZENO AI</h1>
+<p>Your AI assistant</p>
+<div id="messages"></div>
+<form id="chat">
+<input id="message" placeholder="Ask ZENO..." autocomplete="off">
+<button>Send</button>
+</form>
+<script>
+const form=document.getElementById('chat');
+const messages=document.getElementById('messages');
+form.onsubmit=e=>{
+ e.preventDefault();
+ const input=document.getElementById('message');
+ if(!input.value.trim())return;
+ const p=document.createElement('p');
+ p.textContent='You: '+input.value;
+ messages.appendChild(p);
+ input.value='';
+ const reply=document.createElement('p');
+ reply.textContent='ZENO: Backend not connected yet.';
+ messages.appendChild(reply);
+};
+</script>
+</body>
+</html>
