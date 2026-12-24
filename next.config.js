@@ -3,5 +3,5 @@
 module.exports = {
   outputFileTracing: false,
   typescript: { ignoreBuildErrors: true },
-  experimental: { serverComponentsExternalPackages: ['kokoro-js', 'onnxruntime-node', '@huggingface/transformers', 'playwright', 'sharp'] },
+  serverExternalPackages: ['kokoro-js', 'onnxruntime-node', '@huggingface/transformers', 'playwright', 'sharp'],
 };
