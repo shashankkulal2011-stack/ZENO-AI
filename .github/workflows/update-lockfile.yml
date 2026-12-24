@@ -2,6 +2,10 @@ name: Update Next.js lockfile
 
 on:
   workflow_dispatch:
+  push:
+    branches: [android-app]
+    paths:
+      - .github/workflows/update-lockfile.yml
 
 permissions:
   contents: write
