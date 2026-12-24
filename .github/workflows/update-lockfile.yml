@@ -25,3 +25,4 @@ jobs:
           git add package-lock.json
           git diff --cached --quiet || git commit -m "Update Next.js 16 lockfile"
           git push
+# Add Neon PostgreSQL dependency
