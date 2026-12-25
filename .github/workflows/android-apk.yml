@@ -27,6 +27,10 @@ jobs:
         working-directory: mobile
         run: npm ci
 
+      - name: Build real ZENO interface
+        working-directory: mobile
+        run: npm run build
+
       - name: Generate Android project
         working-directory: mobile
         run: npx cap add android

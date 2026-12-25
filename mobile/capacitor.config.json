@@ -1,5 +1,5 @@
 {
   "appId": "com.zeno.app",
   "appName": "ZENO AI",
-  "webDir": "www"
+  "webDir": "out"
 }
